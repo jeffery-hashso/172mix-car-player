@@ -3061,6 +3061,7 @@
       if (state.channel === 'charts') {
         const res = await fetch(`/api/charts?type=${encodeURIComponent(state.subKey)}`);
         const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         state.tracks = data.tracks || [];
         state.hasNext = false;
         renderTrackList(state.tracks, false);
@@ -3070,6 +3071,7 @@
       if (state.channel === 'albums' && !state.activeAlbum) {
         const res = await fetch(`/api/albums?order=${encodeURIComponent(state.subKey)}&page=${state.page}`);
         const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         const batch = data.albums || [];
         state.albums = append ? state.albums.concat(batch) : batch;
         state.hasNext = Boolean(data.hasNext);
@@ -3080,6 +3082,7 @@
       if (state.channel === 'albums' && state.activeAlbum) {
         const res = await fetch(`/api/album?id=${encodeURIComponent(state.activeAlbum.id)}&page=${state.page}`);
         const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         const batch = data.tracks || [];
         state.tracks = append ? state.tracks.concat(batch) : batch;
         state.hasNext = Boolean(data.hasNext);
@@ -3090,6 +3093,7 @@
       if (state.channel === 'search') {
         const res = await fetch(`/api/search?q=${encodeURIComponent(state.searchQuery)}&page=${state.page}`);
         const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         const batch = data.tracks || [];
         state.tracks = append ? state.tracks.concat(batch) : batch;
         state.hasNext = Boolean(data.hasNext);
@@ -3100,6 +3104,7 @@
       const sort = SORT_OPTIONS[state.sortIndex].key;
       const res = await fetch(`/api/genre?slug=${encodeURIComponent(state.subKey)}&sort=${sort}&page=${state.page}`);
       const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
       const batch = data.tracks || [];
       state.tracks = append ? state.tracks.concat(batch) : batch;
       state.hasNext = Boolean(data.hasNext);
@@ -3107,15 +3112,21 @@
     } catch (err) {
       console.error('Load view error:', err);
       if (state.channel !== 'favorites') {
-        showToast('曲库连接异常，请检查网络（已缓存收藏可离线播放）');
+        const reason = err && err.message ? String(err.message) : '连接失败';
+        showToast('曲库连接异常：' + reason);
         const listEl = $('trackList');
         listEl.innerHTML = `
           <div class="empty-state">
             <h3>网络不可用</h3>
-            <p>当前无法连接 172Mix 在线曲库。你收藏并已离线缓存的曲目仍可正常播放。</p>
-            <button class="empty-action" id="btnGoFavOffline">打开我的收藏</button>
+            <p>当前无法连接 172Mix 在线曲库（${escapeHtml(reason)}）。你收藏并已离线缓存的曲目仍可正常播放。</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+              <button class="empty-action" id="btnRetryView">重试加载</button>
+              <button class="empty-action" id="btnGoFavOffline">打开我的收藏</button>
+            </div>
           </div>
         `;
+        const retryBtn = $('btnRetryView');
+        if (retryBtn) retryBtn.onclick = () => loadCurrentView(false);
         const goFav = $('btnGoFavOffline');
         if (goFav) goFav.onclick = () => selectChannel('favorites');
       } else {

@@ -1,0 +1,7 @@
+charts: 50 first=【172Mix独家】空灵女声 - 海阔天空(DjXT Electro Mix粤语女) | 313068
+genre cswq: 30 hasNext=true first=Dj阿杰-全英文LakHouse音乐欧美经典榜单专辑172Mix串烧
+search 越鼓: total=366 tracks=30
+albums: 10 first=Dj阿新 preview=2
+album detail: name=Dj阿新专辑试听 tracks=30
+track 313068: name=【172Mix独家】空灵女声 - 海阔天空(DjXT Electro Mix粤语女) cat=中文Electro bitrate=320 Kbps audio=https://mp3.172mix.com/mp3/20261224/6b2cced260657.m4a proxy=/api/audio?id=313068
+UPSTREAM_JVM_TEST=PASS

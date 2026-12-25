@@ -379,14 +379,21 @@ public final class OfflineCacheManager {
             if (audioUrl.isEmpty()) throw new IOException("无法解析音频地址");
             if (job.cancelled) throw new IOException("cancelled");
 
-            conn = (HttpURLConnection) new URL(audioUrl).openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(30000);
-            conn.setInstanceFollowRedirects(true);
+            conn = UpstreamClient.openConnection(audioUrl, 15000, 30000);
             conn.setRequestProperty("User-Agent", UpstreamClient.UA);
             conn.setRequestProperty("Referer", "https://www.172mix.com/");
             conn.setRequestProperty("Accept-Encoding", "identity");
-            int code = conn.getResponseCode();
+            int code;
+            try {
+                code = conn.getResponseCode();
+            } catch (javax.net.ssl.SSLException sslErr) {
+                conn.disconnect();
+                conn = UpstreamClient.openConnection(audioUrl, 15000, 30000, true);
+                conn.setRequestProperty("User-Agent", UpstreamClient.UA);
+                conn.setRequestProperty("Referer", "https://www.172mix.com/");
+                conn.setRequestProperty("Accept-Encoding", "identity");
+                code = conn.getResponseCode();
+            }
             if (code != 200 && code != 206) throw new IOException("Upstream HTTP " + code);
 
             long total = 0;

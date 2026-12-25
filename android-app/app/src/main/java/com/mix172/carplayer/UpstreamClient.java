@@ -10,6 +10,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.security.cert.X509Certificate;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -17,6 +19,15 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import javax.net.ssl.HostnameVerifier;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLSession;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509TrustManager;
 
 /**
  * Java port of server.mjs upstream API (172mix.com) — pure HttpURLConnection + org.json, zero deps.
@@ -131,11 +142,65 @@ public final class UpstreamClient {
         return new String(bos.toByteArray(), StandardCharsets.UTF_8);
     }
 
-    public static String fetchText(String urlStr, Map<String, String> extraHeaders) throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
-        conn.setConnectTimeout(CONNECT_TIMEOUT);
-        conn.setReadTimeout(READ_TIMEOUT);
+    private static volatile SSLSocketFactory sMix172FallbackSslFactory;
+
+    private static SSLSocketFactory getMix172FallbackSslFactory() {
+        if (sMix172FallbackSslFactory != null) return sMix172FallbackSslFactory;
+        try {
+            TrustManager[] tm = new TrustManager[]{
+                    new X509TrustManager() {
+                        @Override public void checkClientTrusted(X509Certificate[] chain, String authType) {}
+                        @Override public void checkServerTrusted(X509Certificate[] chain, String authType) {}
+                        @Override public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
+                    }
+            };
+            SSLContext sc = SSLContext.getInstance("TLS");
+            sc.init(null, tm, new SecureRandom());
+            sMix172FallbackSslFactory = sc.getSocketFactory();
+        } catch (Throwable ignored) {}
+        return sMix172FallbackSslFactory;
+    }
+
+    private static final HostnameVerifier MIX172_HOST_VERIFIER = new HostnameVerifier() {
+        @Override
+        public boolean verify(String hostname, SSLSession session) {
+            return hostname != null && (hostname.equals("172mix.com") || hostname.endsWith(".172mix.com"));
+        }
+    };
+
+    public static HttpURLConnection openConnection(String urlStr, int connectMs, int readMs) throws IOException {
+        return openConnection(urlStr, connectMs, readMs, false);
+    }
+
+    public static HttpURLConnection openConnection(String urlStr, int connectMs, int readMs, boolean tlsFallback) throws IOException {
+        URL u = new URL(urlStr);
+        HttpURLConnection conn = (HttpURLConnection) u.openConnection();
+        conn.setConnectTimeout(connectMs);
+        conn.setReadTimeout(readMs);
         conn.setInstanceFollowRedirects(true);
+        if (tlsFallback && conn instanceof HttpsURLConnection) {
+            String host = u.getHost();
+            if (host != null && (host.equals("172mix.com") || host.endsWith(".172mix.com"))) {
+                HttpsURLConnection https = (HttpsURLConnection) conn;
+                SSLSocketFactory sf = getMix172FallbackSslFactory();
+                if (sf != null) https.setSSLSocketFactory(sf);
+                https.setHostnameVerifier(MIX172_HOST_VERIFIER);
+            }
+        }
+        return conn;
+    }
+
+    public static String fetchText(String urlStr, Map<String, String> extraHeaders) throws IOException {
+        try {
+            return fetchTextInternal(urlStr, extraHeaders, false);
+        } catch (SSLException sslErr) {
+            // Fallback for older Android 12 car head units missing newer CA roots or with drifted RTC clock
+            return fetchTextInternal(urlStr, extraHeaders, true);
+        }
+    }
+
+    private static String fetchTextInternal(String urlStr, Map<String, String> extraHeaders, boolean tlsFallback) throws IOException {
+        HttpURLConnection conn = openConnection(urlStr, CONNECT_TIMEOUT, READ_TIMEOUT, tlsFallback);
         conn.setRequestProperty("User-Agent", UA);
         conn.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8");
         conn.setRequestProperty("Referer", UPSTREAM + "/");

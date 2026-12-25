@@ -83,7 +83,8 @@ public final class Local172MixServer {
     }
 
     private void bind() throws IOException {
-        InetAddress loopback = InetAddress.getLoopbackAddress();
+        // Explicit IPv4 127.0.0.1 — never InetAddress.getLoopbackAddress() which can bind IPv6 ::1 on Android!
+        InetAddress loopback = InetAddress.getByAddress(new byte[]{127, 0, 0, 1});
         serverSocket = new ServerSocket();
         serverSocket.setReuseAddress(true);
         try {
@@ -619,10 +620,7 @@ public final class Local172MixServer {
     }
 
     private void proxyRemote(String targetUrl, String rangeHeader, boolean headOnly, OutputStream out, String defaultContentType) throws IOException {
-        HttpURLConnection conn = (HttpURLConnection) new URL(targetUrl).openConnection();
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(30000);
-        conn.setInstanceFollowRedirects(true);
+        HttpURLConnection conn = UpstreamClient.openConnection(targetUrl, 15000, 30000);
         conn.setRequestProperty("User-Agent", UpstreamClient.UA);
         conn.setRequestProperty("Referer", "https://www.172mix.com/");
         conn.setRequestProperty("Accept-Encoding", "identity");
@@ -631,6 +629,22 @@ public final class Local172MixServer {
         int code;
         try {
             code = conn.getResponseCode();
+        } catch (javax.net.ssl.SSLException sslErr) {
+            conn.disconnect();
+            conn = UpstreamClient.openConnection(targetUrl, 15000, 30000, true);
+            conn.setRequestProperty("User-Agent", UpstreamClient.UA);
+            conn.setRequestProperty("Referer", "https://www.172mix.com/");
+            conn.setRequestProperty("Accept-Encoding", "identity");
+            if (rangeHeader != null && !rangeHeader.isEmpty()) conn.setRequestProperty("Range", rangeHeader);
+            try {
+                code = conn.getResponseCode();
+            } catch (IOException e2) {
+                conn.disconnect();
+                Map<String, String> h = new HashMap<>();
+                h.put("Content-Type", "application/json; charset=utf-8");
+                writeHead(out, 502, h, 0);
+                return;
+            }
         } catch (IOException e) {
             conn.disconnect();
             Map<String, String> h = new HashMap<>();
@@ -699,14 +713,21 @@ public final class Local172MixServer {
         }
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(target).openConnection();
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(15000);
-            conn.setInstanceFollowRedirects(true);
+            conn = UpstreamClient.openConnection(target, 12000, 15000);
             conn.setRequestProperty("User-Agent", UpstreamClient.UA);
             conn.setRequestProperty("Referer", "https://www.172mix.com/");
             conn.setRequestProperty("Accept-Encoding", "identity");
-            int code = conn.getResponseCode();
+            int code;
+            try {
+                code = conn.getResponseCode();
+            } catch (javax.net.ssl.SSLException sslErr) {
+                conn.disconnect();
+                conn = UpstreamClient.openConnection(target, 12000, 15000, true);
+                conn.setRequestProperty("User-Agent", UpstreamClient.UA);
+                conn.setRequestProperty("Referer", "https://www.172mix.com/");
+                conn.setRequestProperty("Accept-Encoding", "identity");
+                code = conn.getResponseCode();
+            }
             if (code < 200 || code >= 300) {
                 Map<String, String> h = new HashMap<>();
                 writeHead(out, code, h, 0);
