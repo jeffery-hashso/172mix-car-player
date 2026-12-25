@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="neon-rain" data-bg="rainy" data-view="library">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070C18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>172Mix 车机音乐台</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Stage: native GPU <img> wallpaper (sharp 0px blur by default) -->
+  <div class="bg-stage" aria-hidden="true">
+    <img id="bgWallpaperImg" class="bg-wallpaper-img" alt="" draggable="false" decoding="async" />
+    <div class="bg-dim"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <div class="car-deck" id="app" data-view="library">
+
+    <!-- ====================================================================
+         VIEW 1: LIBRARY VIEW (曲库页)
+         ==================================================================== -->
+    <section class="view view-library" id="libraryView" aria-label="曲库">
+      <header class="top-rail">
+        <div class="rail-wing-left">
+          <div class="brand-cluster">
+            <div class="brand-badge" title="172Mix 车机音乐台">
+              <span class="brand-dot" id="liveDot"></span>
+              <span class="brand-name">172MIX</span>
+            </div>
+            <div class="cluster-clock" id="clusterClock">--:--</div>
+          </div>
+
+          <!-- 独立突出、常驻顶部的「我的收藏」专属入口 -->
+          <button class="fav-pill-btn" id="btnFavChannel" type="button" title="我的收藏（自动离线缓存）">
+            <svg class="fav-pill-star" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.11 6.47L12 17.44 6.19 20.5 7.3 14.03 2.6 9.45l6.5-.95z"></path>
+            </svg>
+            <span class="fav-pill-label label-long">我的收藏</span>
+            <span class="fav-pill-label label-short">收藏</span>
+            <b class="fav-pill-count" id="favPillCount">0</b>
+          </button>
+        </div>
+
+        <div class="rail-spacer cutout-deadzone"></div>
+
+        <div class="rail-wing-right">
+          <button class="now-pill-btn" id="btnOpenPlayer" type="button" title="打开独立播放页">
+            <span class="now-pill-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="now-pill-text" id="nowPillText">正在播放</span>
+          </button>
+
+          <div class="rail-actions">
+            <button class="icon-key" id="btnSearch" aria-label="搜索舞曲" title="搜索舞曲">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7.5"></circle>
+                <line x1="20.5" y1="20.5" x2="16.4" y2="16.4"></line>
+              </svg>
+            </button>
+            <button class="icon-key" id="btnEq" aria-label="车载音效与设置" title="音效 EQ 与设置">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="5" y1="20" x2="5" y2="14"></line>
+                <line x1="5" y1="10" x2="5" y2="4"></line>
+                <circle cx="5" cy="12" r="2"></circle>
+                <line x1="12" y1="20" x2="12" y2="10"></line>
+                <line x1="12" y1="6" x2="12" y2="4"></line>
+                <circle cx="12" cy="8" r="2"></circle>
+                <line x1="19" y1="20" x2="19" y2="16"></line>
+                <line x1="19" y1="12" x2="19" y2="4"></line>
+                <circle cx="19" cy="14" r="2"></circle>
+              </svg>
+            </button>
+            <button class="icon-key" id="btnTheme" aria-label="主题与背景" title="主题 / 背景">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.9 0-.6-.3-1.1-.6-1.6-.3-.5-.6-1-.6-1.6 0-1 .8-1.9 1.9-1.9H17a4 4 0 0 0 4-4c0-4-4.1-7-9-7z"></path>
+                <circle cx="7.8" cy="11.5" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="10.5" cy="7.6" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="15" cy="8" r="1.2" fill="currentColor" stroke="none"></circle>
+                <circle cx="6.6" cy="15.6" r="1.1" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </button>
+            <button class="icon-key" id="btnFullscreen" aria-label="全屏模式" title="全屏车机模式">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <nav class="channel-bar" id="channelBar" aria-label="音乐频道">
+        <button class="channel-btn active" data-channel="charts">热播榜</button>
+        <button class="channel-btn" data-channel="cswq">串烧舞曲</button>
+        <button class="channel-btn" data-channel="sole">独家舞曲</button>
+        <button class="channel-btn" data-channel="ygzq">越鼓专区</button>
+        <button class="channel-btn" data-channel="zwwq">中文舞曲</button>
+        <button class="channel-btn" data-channel="albums">DJ专辑</button>
+        <button class="channel-btn" data-channel="house">电音House</button>
+        <button class="channel-btn" data-channel="gwwq">国外舞曲</button>
+        <button class="channel-btn" data-channel="dj7suo">Dj7索</button>
+      </nav>
+
+      <section class="library-deck" aria-label="曲库浏览区">
+        <div class="sub-toolbar">
+          <div class="sub-chips" id="subChips"></div>
+          <div class="sub-actions" id="subActions">
+            <button class="sort-chip hidden" id="btnSortToggle" title="切换排序方式">最新上传</button>
+            <button class="play-all-btn" id="btnPlayAll" title="将当前列表全部加入队列并播放">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 4.5v15L19 12z"></path></svg>
+              全部连播
+            </button>
+          </div>
+        </div>
+
+        <!-- Favorites Offline Cache Toolbar -->
+        <div class="fav-cache-bar hidden" id="favCacheBar">
+          <div class="fav-cache-stats">
+            <span class="fav-cache-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v11"></path>
+                <polyline points="7.5 10 12 14.5 16.5 10"></polyline>
+                <path d="M4 17.5v1.5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1.5"></path>
+              </svg>
+            </span>
+            <span class="fav-cache-text" id="cacheStatsText">已离线 0 首 · 0 MB</span>
+          </div>
+          <div class="fav-cache-actions">
+            <button class="cache-act-btn primary" id="btnCacheAll" type="button">全部缓存</button>
+            <button class="cache-act-btn" id="btnClearCache" type="button">清理缓存</button>
+          </div>
+        </div>
+
+        <div class="list-viewport" id="listViewport">
+          <div class="track-list" id="trackList"></div>
+          <div class="album-grid hidden" id="albumGrid"></div>
+          <div class="list-footer" id="listFooter">
+            <button class="load-more-btn hidden" id="btnLoadMore">加载更多舞曲</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 底部迷你播放条（常驻，点击进入独立播放页） -->
+      <div class="mini-bar" id="miniBar">
+        <div class="mini-progress"><i id="miniProgressFill"></i></div>
+        <button class="mini-main" id="miniOpenBtn" type="button" title="展开独立播放页">
+          <span class="mini-disc" id="miniDisc"><img id="miniCover" src="/icon.svg" alt="" draggable="false" /></span>
+          <span class="mini-info">
+            <b id="miniTitle">欢迎使用 172Mix 车机音乐台</b>
+            <small id="miniSub">雨夜霓虹 · 点歌即播 · 收藏自动离线缓存</small>
+          </span>
+        </button>
+        <div class="mini-controls">
+          <button class="mini-key" id="miniPrev" type="button" aria-label="上一首" title="上一首">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 6h2.4v12H6zm3.8 6 9.2 6.5V5.5z"></path></svg>
+          </button>
+          <button class="mini-key mini-play" id="miniPlay" type="button" aria-label="播放或暂停" title="播放 / 暂停">
+            <svg id="miniIconPlay" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7.5 4.8v14.4L19.5 12z"></path></svg>
+            <svg id="miniIconPause" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><rect x="6" y="4.5" width="4.4" height="15" rx="1.2"></rect><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.2"></rect></svg>
+          </button>
+          <button class="mini-key" id="miniNext" type="button" aria-label="下一首" title="下一首">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M15.6 6H18v12h-2.4zM5 18.5 14.2 12 5 5.5z"></path></svg>
+          </button>
+          <button class="mini-expand" id="miniExpandBtn" type="button" title="展开独立播放页">
+            <span>展开播放页</span>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         VIEW 2: PLAYER STAGE VIEW (独立全屏播放页 — 清晰高清呈现壁纸)
+         ==================================================================== -->
+    <section class="view view-player" id="playerView" aria-label="独立播放页" aria-hidden="true">
+      <header class="stage-top">
+        <button class="stage-pill back-btn" id="btnBackLibrary" type="button" title="返回曲库">
+          <span class="pill-arrow">←</span><span class="pill-text">返回曲库</span>
+        </button>
+        <div class="stage-cutout-gap"></div>
+        <div class="stage-top-right">
+          <button class="stage-pill" id="btnStageTheme" type="button" title="主题 / 壁纸">
+            <svg class="pill-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.3 0 2-.9 2-1.9 0-.6-.3-1.1-.6-1.6-.3-.5-.6-1-.6-1.6 0-1 .8-1.9 1.9-1.9H17a4 4 0 0 0 4-4c0-4-4.1-7-9-7z"></path><circle cx="8" cy="11.5" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="10.5" cy="7.8" r="1.2" fill="currentColor" stroke="none"></circle><circle cx="15" cy="8.2" r="1.2" fill="currentColor" stroke="none"></circle></svg>
+            <span class="pill-text">主题壁纸</span>
+          </button>
+          <button class="stage-pill" id="btnQueue" type="button" title="播放队列与最近播放">
+            <svg class="pill-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="14" y2="18"></line></svg>
+            <span class="pill-text">队列</span>
+            <b id="queueCount">0</b>
+          </button>
+        </div>
+      </header>
+
+      <div class="stage-body">
+        <!-- 左侧 / 上方：大号可搓动黑胶唱盘 + 环绕声波脉冲层 -->
+        <div class="stage-visual">
+          <div class="turntable-wrap" id="turntableWrap" title="按住并画圈搓动唱盘可调整播放进度">
+            <canvas id="radialCanvas" class="radial-canvas" width="420" height="420" aria-hidden="true"></canvas>
+            <svg class="ring-progress" viewBox="0 0 220 220" aria-hidden="true">
+              <defs>
+                <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" class="ring-stop-a"></stop>
+                  <stop offset="52%" class="ring-stop-b"></stop>
+                  <stop offset="100%" class="ring-stop-c"></stop>
+                </linearGradient>
+              </defs>
+              <circle class="ring-bg" cx="110" cy="110" r="102"></circle>
+              <circle class="ring-fill" id="ringFill" cx="110" cy="110" r="102" stroke="url(#ringGrad)"></circle>
+            </svg>
+            <div class="vinyl-disc" id="vinylDisc">
+              <div class="vinyl-strobe" aria-hidden="true"></div>
+              <div class="vinyl-spin" id="vinylSpin">
+                <div class="vinyl-grooves"></div>
+                <img class="vinyl-cover" id="playerCover" src="/icon.svg" alt="专辑封面" draggable="false" />
+                <div class="vinyl-spindle"></div>
+              </div>
+              <div class="vinyl-sheen" aria-hidden="true"></div>
+            </div>
+            <div class="scrub-overlay hidden" id="scrubOverlay" aria-live="polite">
+              <div class="scrub-delta" id="scrubDelta">⏩ +00:00</div>
+              <div class="scrub-time" id="scrubTime">00:00 / 00:00</div>
+              <div class="scrub-hint">松手跳转</div>
+            </div>
+          </div>
+          <div class="stage-telemetry">
+            <span class="telemetry-pill" id="eqBadge">车载重低音</span>
+            <span class="telemetry-pill telemetry-dim" id="qualityBadge">320K M4A</span>
+          </div>
+          <div class="stage-state" id="playStatusText">待命 · 点击曲目开始播放</div>
+        </div>
+
+        <!-- 右侧 / 下方卡片：歌名 + 爱心收藏 + 沉浸实时波形(4套切换) + DJ 工具(含音效EQ) + 真实波形进度条 + 主控 -->
+        <div class="stage-deck-right">
+          <div class="portrait-grabber" aria-hidden="true"></div>
+          <div class="now-meta">
+            <div class="now-title-wrap">
+              <h1 class="now-title" id="nowTitle">欢迎使用 172Mix 车机音乐台</h1>
+              <div class="now-sub">
+                <span class="now-cat" id="nowCategory">雨夜霓虹</span>
+                <span class="now-chip-inline" id="nowEqInline">车载重低音 · 320K</span>
+                <button class="cache-badge hidden" id="nowCacheBadge" type="button" title="离线缓存状态"></button>
+                <span class="now-extra" id="nowExtra">搓动唱盘调进度 · 收藏自动离线缓存 · 真实波形高潮识别</span>
+              </div>
+            </div>
+            <!-- 爱心收藏移至标题旁：单手拇指零距离直达，释放顶部挖孔区 -->
+            <button class="stage-fav-btn" id="btnNowFav" type="button" aria-label="收藏当前舞曲" title="收藏当前舞曲（自动离线缓存）">
+              <svg class="pill-ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.5-9.1C1 8 3 4.5 6.8 4.5c2.2 0 3.9 1.2 5.2 2.9 1.3-1.7 3-2.9 5.2-2.9C21 4.5 23 8 21.5 11.4c-2 4.5-9.5 9.1-9.5 9.1z"></path></svg>
+              <span class="sr-only" id="nowFavLabel">收藏</span>
+            </button>
+          </div>
+
+          <!-- 沉浸式实时波形舞台（点击即可切换 4 套旗舰波形效果） -->
+          <div class="spectrum-strip" id="spectrumStrip" title="点击切换波形视觉效果">
+            <canvas id="spectrumCanvas" class="spectrum-canvas" width="960" height="170"></canvas>
+            <button class="viz-style-pill" id="btnVizStyle" type="button" title="切换波形视觉风格（4 套）">
+              <span class="viz-dot"></span><span id="vizStyleLabel">镜像霓虹</span>
+            </button>
+          </div>
+
+          <!-- DJ 快捷工具栏（含调音质 EQ、DJ 变速、智能波形高潮、Cue A/B、循环） -->
+          <div class="dj-toolbar" id="djToolbar">
+            <button class="dj-btn eq-dj-btn" id="btnStageEq" type="button" title="10 套车载音质预设 / 5 段 EQ / 重低音 / 3D 环绕">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><line x1="5" y1="20" x2="5" y2="14"></line><line x1="5" y1="10" x2="5" y2="4"></line><circle cx="5" cy="12" r="2"></circle><line x1="12" y1="20" x2="12" y2="10"></line><line x1="12" y1="6" x2="12" y2="4"></line><circle cx="12" cy="8" r="2"></circle><line x1="19" y1="20" x2="19" y2="16"></line><line x1="19" y1="12" x2="19" y2="4"></line><circle cx="19" cy="14" r="2"></circle></svg>
+              <span>音质</span><b id="djEqShort">重低音</b>
+            </button>
+            <button class="dj-btn" id="btnSpeed" type="button" title="DJ 变速（点击循环切换 0.85x–1.15x）">
+              <span class="dj-ico">⏱</span><span>倍速</span><b id="speedLabel">1.0x</b>
+            </button>
+            <button class="dj-btn drop-btn" id="btnDrop" type="button" title="识别 DJ 串烧低谷→炸鼓波形高潮，点击跳至下一高潮段">
+              <span class="dj-ico">⚡</span><span id="dropBtnLabel">下一高潮</span><b id="dropCountBadge" class="hidden"></b>
+            </button>
+            <button class="dj-btn cue-btn" id="btnCueA" type="button" title="点击在当前时间打点 / 已打点时点击跳转，长按重新打点">打点 Cue A</button>
+            <button class="dj-btn cue-btn" id="btnCueB" type="button" title="点击在当前时间打点 / 已打点时点击跳转，长按重新打点">打点 Cue B</button>
+            <button class="dj-btn" id="btnMode" type="button" title="切换循环模式（顺序 / 单曲 / 随机）">
+              <span class="dj-ico">🔁</span><b id="modeLabel">顺序</b>
+            </button>
+          </div>
+
+          <!-- 真实全曲波形进度条（带金色 ⚡ 高潮标记点） -->
+          <div class="scrubber-block">
+            <div class="scrubber-track-wrap wave-scrubber-wrap" id="scrubberWrap">
+              <canvas id="waveScrubCanvas" class="wave-scrub-canvas" width="900" height="44" aria-hidden="true"></canvas>
+              <div class="drop-markers-layer" id="dropMarkers" aria-hidden="true"></div>
+              <input type="range" id="seekRange" class="car-range seek-range" min="0" max="1000" value="0" aria-label="播放进度" />
+            </div>
+            <div class="scrubber-times">
+              <span class="time-readout" id="timeCurrent">00:00</span>
+              <span class="wave-analysis-hint" id="waveAnalysisHint"></span>
+              <span class="time-readout time-total" id="timeDuration">00:00</span>
+            </div>
+          </div>
+
+          <!-- 大号触控主控键 -->
+          <div class="transport-row">
+            <button class="tactile-key key-skip" id="btnRew" type="button" aria-label="快退30秒" title="快退30秒"><span>-30s</span></button>
+            <button class="tactile-key key-step" id="btnPrev" type="button" aria-label="上一首" title="上一首">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M6 6h2.4v12H6zm3.8 6 9.2 6.5V5.5z"></path></svg>
+            </button>
+            <button class="tactile-key key-play" id="btnPlayPause" type="button" aria-label="播放或暂停" title="播放/暂停">
+              <svg id="iconPlay" viewBox="0 0 24 24" width="40" height="40" fill="currentColor"><path d="M7.5 4.8v14.4L19.5 12z"></path></svg>
+              <svg id="iconPause" class="hidden" viewBox="0 0 24 24" width="38" height="38" fill="currentColor"><rect x="6" y="4.5" width="4.4" height="15" rx="1.2"></rect><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.2"></rect></svg>
+              <span id="iconSpin" class="btn-spinner hidden"></span>
+            </button>
+            <button class="tactile-key key-step" id="btnNext" type="button" aria-label="下一首" title="下一首">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M15.6 6H18v12h-2.4zM5 18.5 14.2 12 5 5.5z"></path></svg>
+            </button>
+            <button class="tactile-key key-skip" id="btnFwd" type="button" aria-label="快进30秒" title="快进30秒"><span>+30s</span></button>
+          </div>
+
+          <!-- 音量条 -->
+          <div class="utility-row">
+            <div class="volume-strip">
+              <button class="mute-btn" id="btnMute" type="button" aria-label="静音切换">
+                <svg id="volIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+                  <path d="M18.8 5.2a9.5 9.5 0 0 1 0 13.6"></path>
+                </svg>
+              </button>
+              <input type="range" id="volumeRange" class="car-range vol-range" min="0" max="100" value="85" aria-label="音量调节" />
+              <span class="vol-label">音量</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         OVERLAY 1: 搜索弹窗
+         ==================================================================== -->
+    <div class="modal-backdrop hidden" id="searchModal">
+      <div class="modal-sheet search-sheet">
+        <div class="sheet-header">
+          <h2>搜索 172Mix 曲库</h2>
+          <button class="sheet-close" data-close="searchModal" aria-label="关闭搜索">✕</button>
+        </div>
+        <form class="search-form" id="searchForm">
+          <input type="search" id="searchInput" class="search-input" placeholder="输入歌名、DJ名字或曲风，如：粤语、阿新、越鼓..." autocomplete="off" />
+          <button type="submit" class="search-submit">搜索</button>
+        </form>
+        <div class="quick-tags-section">
+          <div class="quick-label">车载一键热搜</div>
+          <div class="quick-chips" id="hotSearchChips">
+            <button type="button" class="hot-chip" data-q="粤语串烧">粤语串烧</button>
+            <button type="button" class="hot-chip" data-q="国语串烧">国语串烧</button>
+            <button type="button" class="hot-chip" data-q="越鼓">越鼓</button>
+            <button type="button" class="hot-chip" data-q="LakHouse">LakHouse</button>
+            <button type="button" class="hot-chip" data-q="ProgHouse">ProgHouse</button>
+            <button type="button" class="hot-chip" data-q="DJ阿新">DJ阿新</button>
+            <button type="button" class="hot-chip" data-q="DJ细林">DJ细林</button>
+            <button type="button" class="hot-chip" data-q="DJ7索">DJ7索</button>
+            <button type="button" class="hot-chip" data-q="咚鼓">咚鼓</button>
+            <button type="button" class="hot-chip" data-q="无心睡眠鼓">无心睡眠鼓</button>
+            <button type="button" class="hot-chip" data-q="英文串烧">英文串烧</button>
+            <button type="button" class="hot-chip" data-q="慢摇">慢摇</button>
+          </div>
+        </div>
+        <div class="quick-tags-section hidden" id="recentSearchSection">
+          <div class="quick-label-row">
+            <span class="quick-label">最近搜索</span>
+            <button type="button" class="text-action-btn" id="btnClearRecentSearch">清空</button>
+          </div>
+          <div class="quick-chips" id="recentSearchChips"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         OVERLAY 2: 主题与背景工作室
+         ==================================================================== -->
+    <div class="modal-backdrop hidden" id="themeModal">
+      <div class="modal-sheet theme-sheet">
+        <div class="sheet-header">
+          <h2>主题与背景</h2>
+          <button class="sheet-close" data-close="themeModal" aria-label="关闭主题面板">✕</button>
+        </div>
+        <div class="theme-cols">
+          <div class="theme-col">
+            <section class="theme-section">
+              <div class="section-label"><span>精选主题</span><em>6 套车规配色 · 频谱与唱盘实时联动</em></div>
+              <div class="theme-grid" id="themeGrid">
+                <button class="theme-card" type="button" data-theme-opt="neon-rain">
+                  <span class="theme-swatch swatch-neon-rain"><i></i><i></i><i></i></span>
+                  <span class="theme-card-text"><b>雨夜霓虹</b><small>默认 · 青 / 品红 / 暖黄</small></span>
+                </button>
+                <button class="theme-card" type="button" data-theme-opt="honda-red">
+                  <span class="theme-swatch swatch-honda-red"><i></i><i></i><i></i></span>
+                  <span class="theme-card-text"><b>本田红线</b><small>Type-R 碳黑 · 转速表红</small></span>
+                </button>
+                <button class="theme-card" type="button" data-theme-opt="sapphire">
+                  <span class="theme-swatch swatch-sapphire"><i></i><i></i><i></i></span>
+                  <span class="theme-card-text"><b>深海氛围</b><small>深海蓝 · 冰蓝紫蓝</small></span>
+                </button>
+                <button class="theme-card" type="button" data-theme-opt="champagne">
+                  <span class="theme-swatch swatch-champagne"><i></i><i></i><i></i></span>
+                  <span class="theme-card-text"><b>黑金奢享</b><small>墨玉 · 香槟金</small></span>
+                </button>
+                <button class="theme-card" type="button" data-theme-opt="night">
+                  <span class="theme-swatch swatch-night"><i></i><i></i><i></i></span>
+                  <span class="theme-card-text"><b>经典琥珀</b><small>黑曜石 · 琥珀橙</small></span>
+                </button>
+                <button class="theme-card" type="button" data-theme-opt="day">
+                  <span class="theme-swatch swatch-day"><i></i><i></i><i></i></span>
+                  <span class="theme-card-text"><b>日间高对比</b><small>防反光亮色 · 烈日橙</small></span>
+                </button>
+              </div>
+            </section>
+            <section class="theme-section">
+              <div class="section-label"><span>背景微调</span><em>播放页默认 0px 模糊，清晰呈现壁纸</em></div>
+              <div class="bg-sliders">
+                <div class="bg-slider-row">
+                  <span class="bg-slider-label">模糊度</span>
+                  <input type="range" id="bgBlurRange" class="car-range" min="0" max="20" step="1" value="0" aria-label="背景模糊度" />
+                  <b id="bgBlurVal">0px</b>
+                </div>
+                <div class="bg-slider-row">
+                  <span class="bg-slider-label">暗化</span>
+                  <input type="range" id="bgDimRange" class="car-range" min="20" max="88" step="1" value="42" aria-label="背景暗化遮罩" />
+                  <b id="bgDimVal">42%</b>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="theme-col">
+            <section class="theme-section">
+              <div class="section-label"><span>背景画面</span><em id="bgCurrentLabel">当前：雨夜车窗</em></div>
+              <div class="bg-grid" id="bgPresetGrid">
+                <button class="bg-card" type="button" data-bg-opt="rainy">
+                  <span class="bg-thumb bg-thumb-rainy"></span>
+                  <span class="bg-card-name">雨夜车窗</span>
+                </button>
+                <button class="bg-card" type="button" data-bg-opt="accord">
+                  <span class="bg-thumb bg-thumb-accord"></span>
+                  <span class="bg-card-name">雅阁红线夜行</span>
+                </button>
+                <button class="bg-card" type="button" data-bg-opt="aurora">
+                  <span class="bg-thumb bg-thumb-aurora"></span>
+                  <span class="bg-card-name">极光深海夜路</span>
+                </button>
+                <button class="bg-card" type="button" data-bg-opt="solid">
+                  <span class="bg-thumb bg-thumb-solid"></span>
+                  <span class="bg-card-name">纯色仪表</span>
+                </button>
+                <button class="bg-card bg-card-custom" type="button" id="bgCustomCard" data-bg-opt="custom">
+                  <span class="bg-thumb bg-thumb-custom" id="bgCustomThumb"></span>
+                  <span class="bg-card-name">我的背景图</span>
+                </button>
+              </div>
+              <div class="bg-custom-row">
+                <button type="button" class="bg-upload-btn" id="bgUploadBtn">
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"></rect><circle cx="8.5" cy="9.5" r="1.6"></circle><path d="M21 15.5 16 11l-6.5 6.5-2.2-2.1L3 19.8"></path></svg>
+                  <span>本地相册选图</span>
+                </button>
+                <input type="file" id="bgFileInput" accept="image/*" />
+                <div class="bg-url-row">
+                  <input type="url" id="bgUrlInput" placeholder="或粘贴图片 URL（https://...）" autocomplete="off" />
+                  <button type="button" id="btnApplyBgUrl">应用</button>
+                </div>
+              </div>
+              <div class="bg-custom-foot">
+                <span class="bg-custom-tip">本地图片由原生/服务端直接落盘保存，不占浏览器存储、不卡顿</span>
+                <button type="button" class="bg-clear-btn hidden" id="btnClearCustomBg">移除自定义图</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         OVERLAY 3: 音质 EQ (10 套预设 + 5 段 EQ + BassBoost + 3D Virtualizer) 与设置
+         ==================================================================== -->
+    <div class="modal-backdrop hidden" id="eqModal">
+      <div class="modal-sheet eq-sheet">
+        <div class="sheet-header">
+          <h2>音效 EQ 与系统设置</h2>
+          <button class="sheet-close" data-close="eqModal" aria-label="关闭音效面板">✕</button>
+        </div>
+        <div class="eq-layout">
+          <div class="eq-col">
+            <div class="section-label"><span>10 套专业车载 / DJ 音效预设</span><em id="eqCurrentName">车载重低音</em></div>
+            <div class="eq-presets" id="eqPresets">
+              <button class="preset-btn" type="button" data-preset="flat">原声直出</button>
+              <button class="preset-btn active" type="button" data-preset="sub-bass">车载重低音</button>
+              <button class="preset-btn" type="button" data-preset="super-bass">超重咚鼓/越鼓</button>
+              <button class="preset-btn" type="button" data-preset="club-dj">夜店炸街</button>
+              <button class="preset-btn" type="button" data-preset="car-3d">全景3D环绕</button>
+              <button class="preset-btn" type="button" data-preset="vocal-hi">粤语/国语清透</button>
+              <button class="preset-btn" type="button" data-preset="electro">电音脉冲 EDM</button>
+              <button class="preset-btn" type="button" data-preset="classic-cd">车载发烧 CD</button>
+              <button class="preset-btn" type="button" data-preset="highway">高速抗噪舒适</button>
+              <button class="preset-btn" type="button" data-preset="late-night">深夜护耳轻柔</button>
+            </div>
+          </div>
+          <div class="eq-col">
+            <div class="section-label"><span>5 段均衡器</span><em>手动拖动即切换为自定义 EQ</em></div>
+            <div class="eq-bands" id="eqBands">
+              <div class="eq-band">
+                <span class="eq-val" data-val="0">0dB</span>
+                <input type="range" class="eq-slider" data-band="0" min="-12" max="12" step="1" value="0" aria-label="60Hz" />
+                <span class="eq-freq">60Hz<br/>超低音</span>
+              </div>
+              <div class="eq-band">
+                <span class="eq-val" data-val="1">0dB</span>
+                <input type="range" class="eq-slider" data-band="1" min="-12" max="12" step="1" value="0" aria-label="230Hz" />
+                <span class="eq-freq">230Hz<br/>低音</span>
+              </div>
+              <div class="eq-band">
+                <span class="eq-val" data-val="2">0dB</span>
+                <input type="range" class="eq-slider" data-band="2" min="-12" max="12" step="1" value="0" aria-label="910Hz" />
+                <span class="eq-freq">910Hz<br/>中音</span>
+              </div>
+              <div class="eq-band">
+                <span class="eq-val" data-val="3">0dB</span>
+                <input type="range" class="eq-slider" data-band="3" min="-12" max="12" step="1" value="0" aria-label="3.6kHz" />
+                <span class="eq-freq">3.6kHz<br/>人声</span>
+              </div>
+              <div class="eq-band">
+                <span class="eq-val" data-val="4">0dB</span>
+                <input type="range" class="eq-slider" data-band="4" min="-12" max="12" step="1" value="0" aria-label="14kHz" />
+                <span class="eq-freq">14kHz<br/>高音</span>
+              </div>
+            </div>
+            <div class="enhance-grid">
+              <div class="enhance-row">
+                <span class="enhance-label">重低音 BassBoost</span>
+                <input type="range" id="bassBoostRange" class="car-range" min="0" max="100" step="1" value="65" aria-label="重低音增强" />
+                <b id="bassBoostVal">65%</b>
+              </div>
+              <div class="enhance-row">
+                <span class="enhance-label">3D 环绕 Virtualizer</span>
+                <input type="range" id="virtualizerRange" class="car-range" min="0" max="100" step="1" value="25" aria-label="3D环绕声场" />
+                <b id="virtualizerVal">25%</b>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <div class="setting-card">
+            <div class="setting-title">屏幕常亮</div>
+            <button class="toggle-pill" id="btnWakeLock" type="button">已关闭</button>
+          </div>
+          <div class="setting-card">
+            <div class="setting-title">定时关闭</div>
+            <div class="timer-pills" id="sleepTimerPills">
+              <button class="mini-pill active" type="button" data-min="0">关</button>
+              <button class="mini-pill" type="button" data-min="30">30分</button>
+              <button class="mini-pill" type="button" data-min="60">60分</button>
+            </div>
+          </div>
+          <div class="setting-card setting-card-wide">
+            <div class="setting-title">车机访问地址</div>
+            <div class="lan-url-text" id="lanUrlText">读取中...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================================
+         OVERLAY 4: 播放队列与最近播放
+         ==================================================================== -->
+    <div class="modal-backdrop hidden" id="queueModal">
+      <div class="modal-sheet queue-sheet">
+        <div class="sheet-header">
+          <div class="queue-tabs">
+            <button class="qtab-btn active" type="button" data-qtab="queue">播放队列</button>
+            <button class="qtab-btn" type="button" data-qtab="history">最近播放</button>
+          </div>
+          <div class="queue-header-right">
+            <button class="text-action-btn" id="btnClearQueue" type="button">清空队列</button>
+            <button class="sheet-close" data-close="queueModal" aria-label="关闭队列">✕</button>
+          </div>
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="car-toast hidden" id="carToast" role="status" aria-live="polite"></div>
+  </div>
+
+  <audio id="audioEl" preload="auto" crossorigin="anonymous"></audio>
+  <script>
+    (function () {
+      window.__172MIX_BOOTED = false;
+      function showBootErr(title, detail) {
+        if (document.getElementById('bootErrBox')) return;
+        var d = document.createElement('div');
+        d.id = 'bootErrBox';
+        d.style.cssText = 'position:fixed;top:16px;left:16px;right:16px;z-index:99999;background:#1a0f18;color:#fff;border:2px solid #ff4d8d;border-radius:14px;padding:16px;font-family:sans-serif;font-size:14px;line-height:1.5;box-shadow:0 8px 30px rgba(0,0,0,0.7);';
+        d.innerHTML = '<div style="font-weight:800;font-size:16px;color:#ff6b9d;margin-bottom:6px;">' + title + '</div>'
+          + '<div style="opacity:0.9;word-break:break-all;margin-bottom:10px;">' + detail + '</div>'
+          + '<div style="font-size:12px;opacity:0.7;margin-bottom:10px;">UA: ' + navigator.userAgent + '</div>'
+          + '<button onclick="location.reload()" style="padding:8px 18px;border-radius:8px;background:#00e5ff;color:#03111c;font-weight:800;border:none;font-size:14px;">重新加载</button>';
+        document.body.appendChild(d);
+      }
+      window.addEventListener('error', function (e) {
+        if (!window.__172MIX_BOOTED) {
+          showBootErr('172Mix 启动异常', (e && e.message ? e.message : 'Script error') + (e && e.lineno ? ' (L' + e.lineno + ')' : ''));
+        }
+      });
+      setTimeout(function () {
+        if (!window.__172MIX_BOOTED) {
+          showBootErr('172Mix 界面未完成初始化', '可能受当前车机 WebView 内核或本地服务限制，请点击重试。');
+        }
+      }, 4500);
+    })();
+  </script>
+  <script src="/app.js"></script>
+</body>
+</html>

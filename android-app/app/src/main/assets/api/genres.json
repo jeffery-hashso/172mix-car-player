@@ -1,0 +1,99 @@
+[
+  {
+    "slug": "cswq",
+    "name": "串烧舞曲",
+    "subs": [
+      { "slug": "cswq", "name": "全部串烧" },
+      { "slug": "zwcs", "name": "中文串烧" },
+      { "slug": "ywcs", "name": "英文串烧" },
+      { "slug": "zycs", "name": "中英串烧" },
+      { "slug": "jpcs", "name": "精品串烧" },
+      { "slug": "slcs", "name": "实录串烧" },
+      { "slug": "jbcs", "name": "酒吧串烧" }
+    ]
+  },
+  {
+    "slug": "sole",
+    "name": "独家舞曲",
+    "isRank": true,
+    "subs": [
+      { "slug": "sole", "name": "全部独家", "isRank": true }
+    ]
+  },
+  {
+    "slug": "ygzq",
+    "name": "越鼓专区",
+    "subs": [
+      { "slug": "ygzq", "name": "全部越鼓" },
+      { "slug": "LakHouse", "name": "Lak House" },
+      { "slug": "prod", "name": "PRODUCER VN" },
+      { "slug": "zwyng", "name": "中文越南鼓" }
+    ]
+  },
+  {
+    "slug": "zwwq",
+    "name": "中文舞曲",
+    "subs": [
+      { "slug": "zwwq", "name": "全部中文" },
+      { "slug": "lak", "name": "LakHouse" },
+      { "slug": "proghouse", "name": "Prog House" },
+      { "slug": "electro", "name": "Electro House" },
+      { "slug": "ddddd", "name": "中文 Funky" },
+      { "slug": "wxsmg", "name": "无心睡眠鼓" },
+      { "slug": "electromelbourne", "name": "ElectroMelbourne" },
+      { "slug": "club", "name": "Dance Club" },
+      { "slug": "dissco", "name": "中文的士高" }
+    ]
+  },
+  {
+    "slug": "house",
+    "name": "电音House",
+    "subs": [
+      { "slug": "house", "name": "全部电音" },
+      { "slug": "ElectroHouse", "name": "ElectroHouse" },
+      { "slug": "funkyhouse", "name": "FunkyHouse" },
+      { "slug": "mashup", "name": "Mashup" },
+      { "slug": "hardstyle", "name": "Hardstyle" },
+      { "slug": "edm", "name": "EDM/Bounce" },
+      { "slug": "bigroom", "name": "Bigroom" },
+      { "slug": "techno", "name": "Techno" },
+      { "slug": "kaichang", "name": "开场Opening" }
+    ]
+  },
+  {
+    "slug": "gwwq",
+    "name": "国外舞曲",
+    "subs": [
+      { "slug": "gwwq", "name": "全部国外" },
+      { "slug": "melbourne", "name": "Melbourne" },
+      { "slug": "clubhouse", "name": "ClubHouse" },
+      { "slug": "prog", "name": "Prog House" },
+      { "slug": "deephouse", "name": "DeepHouse" },
+      { "slug": "techhouse", "name": "TechHouse" },
+      { "slug": "bass", "name": "BassHouse" },
+      { "slug": "top40", "name": "Top40" }
+    ]
+  },
+  {
+    "slug": "jbww",
+    "name": "酒吧外文",
+    "subs": [
+      { "slug": "jbww", "name": "全部外文" },
+      { "slug": "hiphop", "name": "HipHop/Rnb" },
+      { "slug": "funky", "name": "Funk/Reggae" },
+      { "slug": "OldSchool", "name": "Old School" },
+      { "slug": "landiao", "name": "暖场/蓝调" }
+    ]
+  },
+  {
+    "slug": "dj7suo",
+    "name": "Dj7索专区",
+    "subs": [
+      { "slug": "dj7suo", "name": "全部Dj7索" },
+      { "slug": "dj7suocs", "name": "私房串烧" },
+      { "slug": "Dj7suodq", "name": "独家单曲" },
+      { "slug": "dj7suoxg", "name": "单曲修改" },
+      { "slug": "dj7suozl", "name": "收藏整理" }
+    ]
+  }
+]

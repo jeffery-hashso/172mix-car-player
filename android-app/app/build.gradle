@@ -1,0 +1,87 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Web UI lives in ../public — synced into assets/www on every build (preBuild -> syncWebAssets)
+def webAssetsDir = layout.buildDirectory.dir("generated/webassets")
+def publicDir = rootProject.file("../public")
+
+android {
+    namespace 'com.mix172.carplayer'
+    compileSdk 34
+    buildToolsVersion '36.1.0'
+
+    defaultConfig {
+        applicationId "com.mix172.carplayer"
+        minSdk 23
+        targetSdk 34
+        versionCode 6
+        versionName "2.4.0"
+        vectorDrawables {
+            useSupportLibrary = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        encoding 'UTF-8'
+    }
+
+    sourceSets {
+        main {
+            assets.srcDirs += [webAssetsDir.get().asFile]
+        }
+    }
+
+    buildTypes {
+        debug {
+            minifyEnabled false
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            debuggable false
+        }
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/*.version', 'META-INF/*.kotlin_module']
+        }
+    }
+}
+
+def syncWebAssets = tasks.register('syncWebAssets', Sync) {
+    description = 'Syncs ../public web UI (including wallpapers/rainy-night-drive.jpg) into assets/www'
+    into(webAssetsDir.map { it.dir("www") })
+    from(publicDir)
+    doFirst {
+        logger.lifecycle("172Mix: syncing web assets from ${publicDir}")
+    }
+    doLast {
+        def wp = new File(webAssetsDir.get().asFile, "www/wallpapers/rainy-night-drive.jpg")
+        if (!wp.exists()) {
+            throw new GradleException("Missing wallpaper in synced web assets: ${wp}")
+        }
+        logger.lifecycle("172Mix: web assets synced -> ${webAssetsDir.get().asFile} (wallpaper ${wp.length()} bytes)")
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:none']
+}
+
+tasks.named('preBuild') {
+    dependsOn(syncWebAssets)
+}
+
+dependencies {
+    // Zero third-party / AndroidX dependencies: pure Android SDK 34 Java
+}

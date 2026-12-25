@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Neon outer halo -->
+    <path
+        android:pathData="M54,21a33,33 0 1,0 0,66a33,33 0 1,0 0,-66z"
+        android:strokeColor="#3300E5FF"
+        android:strokeWidth="5"
+        android:fillColor="#00000000" />
+    <!-- Neon cyan ring -->
+    <path
+        android:pathData="M54,24.5a29.5,29.5 0 1,0 0,59a29.5,29.5 0 1,0 0,-59z"
+        android:strokeColor="#FF00E5FF"
+        android:strokeWidth="3.2"
+        android:fillColor="#00000000" />
+    <!-- Magenta progress arc (top-left quarter) -->
+    <path
+        android:pathData="M54,24.5a29.5,29.5 0 0,1 23.4,11.4"
+        android:strokeColor="#FFFF3B9A"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000" />
+    <!-- Vinyl disc -->
+    <path
+        android:pathData="M54,28.5a25.5,25.5 0 1,0 0,51a25.5,25.5 0 1,0 0,-51z"
+        android:fillColor="#FF0C1426"
+        android:strokeColor="#55FFFFFF"
+        android:strokeWidth="1.2" />
+    <!-- Grooves -->
+    <path
+        android:pathData="M54,33.5a20.5,20.5 0 1,0 0,41a20.5,20.5 0 1,0 0,-41z"
+        android:strokeColor="#22FFFFFF"
+        android:strokeWidth="1.1"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M54,38.5a15.5,15.5 0 1,0 0,31a15.5,15.5 0 1,0 0,-31z"
+        android:strokeColor="#22FFFFFF"
+        android:strokeWidth="1.1"
+        android:fillColor="#00000000" />
+    <!-- Label: cyan to magenta twin half-discs -->
+    <path
+        android:pathData="M54,43.5a10.5,10.5 0 0,1 0,21z"
+        android:fillColor="#FF00E5FF" />
+    <path
+        android:pathData="M54,43.5a10.5,10.5 0 0,0 0,21z"
+        android:fillColor="#FFFF3B9A" />
+    <!-- Warm yellow spindle -->
+    <path
+        android:pathData="M54,49.4a4.6,4.6 0 1,0 0,9.2a4.6,4.6 0 1,0 0,-9.2z"
+        android:fillColor="#FFF6D04D" />
+    <path
+        android:pathData="M54,52a2,2 0 1,0 0,4a2,2 0 1,0 0,-4z"
+        android:fillColor="#FF070C18" />
+</vector>

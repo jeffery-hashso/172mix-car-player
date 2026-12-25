@@ -1,0 +1,12 @@
+{
+  "name": "172mix-car-player",
+  "version": "1.0.0",
+  "description": "172Mix Car Audio Deck — 1200x800 Android Head Unit Web Player",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

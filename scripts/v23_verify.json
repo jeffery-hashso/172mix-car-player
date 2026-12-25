@@ -1,0 +1,310 @@
+{
+  "civi3-portrait-library": {
+    "ok": true,
+    "cutoutCenter": "true",
+    "vizStyle": "mirror-bars",
+    "pillRect": [
+      148,
+      10,
+      246,
+      36
+    ],
+    "topRailRect": [
+      0,
+      0,
+      393,
+      46
+    ],
+    "stageTopRect": [
+      3,
+      25,
+      390,
+      70
+    ],
+    "favBtnRect": [
+      323,
+      446,
+      374,
+      498
+    ],
+    "eqBtnRect": [
+      19,
+      589,
+      125,
+      622
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "civi3-portrait-player": {
+    "ok": true,
+    "cutoutCenter": "true",
+    "vizStyle": "mirror-bars",
+    "pillRect": [
+      148,
+      10,
+      246,
+      36
+    ],
+    "topRailRect": [
+      3,
+      7,
+      390,
+      52
+    ],
+    "stageTopRect": [
+      0,
+      0,
+      393,
+      46
+    ],
+    "favBtnRect": [
+      325,
+      428,
+      377,
+      480
+    ],
+    "eqBtnRect": [
+      16,
+      573,
+      124,
+      607
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "civi3-land-left-player": {
+    "ok": true,
+    "cutoutCenter": "false",
+    "vizStyle": "ribbon-wave",
+    "pillRect": [
+      10,
+      148,
+      36,
+      246
+    ],
+    "topRailRect": [
+      7,
+      3,
+      866,
+      44
+    ],
+    "stageTopRect": [
+      0,
+      0,
+      873,
+      42
+    ],
+    "favBtnRect": [
+      795,
+      54,
+      837,
+      96
+    ],
+    "eqBtnRect": [
+      403,
+      168,
+      504,
+      198
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "civi3-land-right-player": {
+    "ok": true,
+    "cutoutCenter": "false",
+    "vizStyle": "led-matrix",
+    "pillRect": [
+      837,
+      148,
+      863,
+      246
+    ],
+    "topRailRect": [
+      7,
+      3,
+      866,
+      44
+    ],
+    "stageTopRect": [
+      0,
+      0,
+      873,
+      42
+    ],
+    "favBtnRect": [
+      751,
+      54,
+      793,
+      96
+    ],
+    "eqBtnRect": [
+      359,
+      168,
+      460,
+      198
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "car-1920x720-mirror": {
+    "ok": true,
+    "cutoutCenter": "",
+    "vizStyle": "mirror-bars",
+    "pillRect": null,
+    "topRailRect": [
+      14,
+      5,
+      1906,
+      63
+    ],
+    "stageTopRect": [
+      0,
+      0,
+      1920,
+      58
+    ],
+    "favBtnRect": [
+      1816,
+      189,
+      1865,
+      238
+    ],
+    "eqBtnRect": [
+      521,
+      351,
+      643,
+      389
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "car-1920x720-ribbon": {
+    "ok": true,
+    "cutoutCenter": "",
+    "vizStyle": "ribbon-wave",
+    "pillRect": null,
+    "topRailRect": [
+      14,
+      5,
+      1906,
+      63
+    ],
+    "stageTopRect": [
+      0,
+      0,
+      1920,
+      58
+    ],
+    "favBtnRect": [
+      1816,
+      189,
+      1865,
+      238
+    ],
+    "eqBtnRect": [
+      521,
+      351,
+      643,
+      389
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "car-1920x720-radial": {
+    "ok": true,
+    "cutoutCenter": "",
+    "vizStyle": "radial-ring",
+    "pillRect": null,
+    "topRailRect": [
+      14,
+      5,
+      1906,
+      63
+    ],
+    "stageTopRect": [
+      0,
+      0,
+      1920,
+      58
+    ],
+    "favBtnRect": [
+      1816,
+      189,
+      1865,
+      238
+    ],
+    "eqBtnRect": [
+      521,
+      351,
+      643,
+      389
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "car-1920x720-led": {
+    "ok": true,
+    "cutoutCenter": "",
+    "vizStyle": "led-matrix",
+    "pillRect": null,
+    "topRailRect": [
+      14,
+      5,
+      1906,
+      63
+    ],
+    "stageTopRect": [
+      0,
+      0,
+      1920,
+      58
+    ],
+    "favBtnRect": [
+      1816,
+      189,
+      1865,
+      238
+    ],
+    "eqBtnRect": [
+      521,
+      351,
+      643,
+      389
+    ],
+    "waveHint": "⚡ 已识别 4 个波形高潮点",
+    "dropPins": 4,
+    "hasWave": true,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_chassis">#070C18</color>
+    <color name="ic_launcher_bg">#070C18</color>
+    <color name="accent_neon_cyan">#00E5FF</color>
+    <color name="accent_neon_magenta">#FF3B9A</color>
+    <color name="accent_warm_yellow">#F6D04D</color>
+</resources>

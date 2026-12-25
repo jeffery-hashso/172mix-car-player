@@ -1,0 +1,57 @@
+{
+  "civi3-portrait-library": {
+    "ok": true,
+    "pillRect": [
+      148,
+      10,
+      246,
+      36
+    ],
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "civi3-portrait-player": {
+    "ok": true,
+    "pillRect": [
+      148,
+      10,
+      246,
+      36
+    ],
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "civi3-land-left-player": {
+    "ok": true,
+    "pillRect": [
+      10,
+      148,
+      36,
+      246
+    ],
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "civi3-land-right-player": {
+    "ok": true,
+    "pillRect": [
+      837,
+      148,
+      863,
+      246
+    ],
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  },
+  "car-1920x720-player": {
+    "ok": true,
+    "pillRect": null,
+    "overlaps": [],
+    "scrollX": 0,
+    "scrollY": 0
+  }
+}

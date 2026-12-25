@@ -1,0 +1,12 @@
+cache/
+dist/*.apk
+scripts/gradle-build.log
+scripts/lib/
+android-app/.gradle/
+android-app/.idea/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.iml
+.DS_Store
+Thumbs.db

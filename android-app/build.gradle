@@ -1,0 +1,4 @@
+// Root build file — pure Android SDK (no AndroidX / third-party runtime deps)
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
