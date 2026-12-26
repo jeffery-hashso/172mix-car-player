@@ -58,8 +58,19 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
     public static final String ACTION_NEXT = "com.mix172.carplayer.action.NEXT";
     public static final String ACTION_PREV = "com.mix172.carplayer.action.PREV";
     public static final String ACTION_SEEK = "com.mix172.carplayer.action.SEEK";
+    public static final String ACTION_SEEK_DELTA = "com.mix172.carplayer.action.SEEK_DELTA";
+    public static final String ACTION_FAST_FORWARD = "com.mix172.carplayer.action.FAST_FORWARD";
+    public static final String ACTION_REWIND = "com.mix172.carplayer.action.REWIND";
+    public static final String ACTION_MEDIA_KEY = "com.mix172.carplayer.action.MEDIA_KEY";
     public static final String ACTION_STOP = "com.mix172.carplayer.action.STOP";
     public static final String ACTION_STATE_CHANGED = "com.mix172.carplayer.STATE_CHANGED";
+    public static final String ACTION_SEEK_FEEDBACK = "com.mix172.carplayer.SEEK_FEEDBACK";
+
+    private static final long LONG_PRESS_THRESHOLD_MS = 450L;
+    private static final long REPEAT_SEEK_INTERVAL_MS = 350L;
+    private static final int SEEK_STEP_MS = 10000;
+    private static final int SEEK_STEP_FAST_MS = 15000;
+    private static final int MAX_CONTINUOUS_SEEK_TICKS = 60;
 
     private static final String CHANNEL_ID = "172mix_playback";
     private static final int NOTIF_ID = 1721;
@@ -133,6 +144,43 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
             }
         }
     };
+
+    // Steering-wheel media key long-press state (short press = Next/Prev, long press = continuous FF/RW)
+    private int heldKeyCode = -1;
+    private long heldDownTime = -1L;
+    private boolean longPressTriggered = false;
+    private int seekDirection = 0;
+    private int seekTicks = 0;
+    private int lastKeyCode = -1;
+    private int lastKeyAction = -1;
+    private long lastKeyDownTime = -1L;
+    private int lastKeyRepeat = -1;
+    private long lastKeyWallMs = 0L;
+
+    private final Runnable longPressStarter = new Runnable() {
+        @Override
+        public void run() {
+            if (heldKeyCode == android.view.KeyEvent.KEYCODE_MEDIA_NEXT) {
+                startContinuousSeek(1);
+            } else if (heldKeyCode == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                startContinuousSeek(-1);
+            }
+        }
+    };
+
+    private final Runnable repeatSeekRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (seekDirection == 0 || seekTicks >= MAX_CONTINUOUS_SEEK_TICKS) {
+                stopContinuousSeek();
+                return;
+            }
+            seekTicks++;
+            int step = seekTicks >= 4 ? SEEK_STEP_FAST_MS : SEEK_STEP_MS;
+            seekDeltaInternal(seekDirection * step);
+            mainHandler.postDelayed(this, REPEAT_SEEK_INTERVAL_MS);
+        }
+    };
     private PowerManager.WakeLock wakeLock;
     private WifiManager.WifiLock wifiLock;
     private BroadcastReceiver noisyReceiver;
@@ -190,6 +238,31 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
                 s.handleAction(action, null);
             }
         });
+    }
+
+    /** Forward hardware / steering-wheel KeyEvent (handles both short-press skip & long-press continuous seek). */
+    public static void handleHardwareKey(Context context, final android.view.KeyEvent event) {
+        if (event == null) return;
+        final MusicPlaybackService s = sInstance;
+        if (s != null) {
+            s.mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    s.processMediaKeyEvent(event);
+                }
+            });
+            return;
+        }
+        if (context == null) return;
+        try {
+            Intent i = new Intent(context.getApplicationContext(), MusicPlaybackService.class)
+                    .setAction(ACTION_MEDIA_KEY)
+                    .putExtra(Intent.EXTRA_KEY_EVENT, event);
+            if (Build.VERSION.SDK_INT >= 26) context.getApplicationContext().startForegroundService(i);
+            else context.getApplicationContext().startService(i);
+        } catch (Throwable t) {
+            Log.w(TAG, "handleHardwareKey start failed: " + t.getMessage());
+        }
     }
 
     public static void seekToStatic(int ms) {
@@ -368,6 +441,23 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
             case ACTION_SEEK:
                 if (intent != null) seekToInternal(intent.getIntExtra("ms", 0));
                 break;
+            case ACTION_SEEK_DELTA:
+                if (intent != null) seekDeltaInternal(intent.getIntExtra("deltaMs", SEEK_STEP_MS));
+                break;
+            case ACTION_FAST_FORWARD:
+                seekDeltaInternal(SEEK_STEP_MS);
+                break;
+            case ACTION_REWIND:
+                seekDeltaInternal(-SEEK_STEP_MS);
+                break;
+            case ACTION_MEDIA_KEY: {
+                android.view.KeyEvent ev = null;
+                try {
+                    if (intent != null) ev = intent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                } catch (Throwable ignored) {}
+                if (ev != null) processMediaKeyEvent(ev);
+                break;
+            }
             case ACTION_STOP:
                 stopPlaybackInternal();
                 break;
@@ -379,6 +469,8 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
     @Override
     public void onDestroy() {
         tickerScheduled = false;
+        stopContinuousSeek();
+        try { mainHandler.removeCallbacks(longPressStarter); } catch (Exception ignored) {}
         try { mainHandler.removeCallbacks(progressTicker); } catch (Exception ignored) {}
         try { releasePlayer(); } catch (Exception ignored) {}
         releaseLocks();
@@ -663,6 +755,135 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
         } catch (Exception ignored) {}
         updateMediaSessionState();
         broadcastState();
+    }
+
+    private void seekDeltaInternal(int deltaMs) {
+        if (player == null || !prepared) return;
+        int pos = 0;
+        try { pos = player.getCurrentPosition(); } catch (Exception ignored) {}
+        int dur = vDurationMs;
+        int target = Math.max(0, pos + deltaMs);
+        if (dur > 0) target = Math.min(target, Math.max(0, dur - 500));
+        try {
+            player.seekTo(target);
+        } catch (Exception ignored) {}
+        updateMediaSessionState();
+        broadcastState();
+        broadcastSeekFeedback(deltaMs, target, dur);
+    }
+
+    private void startContinuousSeek(int direction) {
+        if (direction == 0) return;
+        mainHandler.removeCallbacks(longPressStarter);
+        mainHandler.removeCallbacks(repeatSeekRunnable);
+        longPressTriggered = true;
+        seekDirection = direction;
+        seekTicks = 1;
+        seekDeltaInternal(direction * SEEK_STEP_MS);
+        mainHandler.postDelayed(repeatSeekRunnable, REPEAT_SEEK_INTERVAL_MS);
+    }
+
+    private void stopContinuousSeek() {
+        mainHandler.removeCallbacks(longPressStarter);
+        mainHandler.removeCallbacks(repeatSeekRunnable);
+        seekDirection = 0;
+        seekTicks = 0;
+    }
+
+    private void processMediaKeyEvent(android.view.KeyEvent event) {
+        if (event == null) return;
+        int keyCode = event.getKeyCode();
+        int keyAction = event.getAction();
+        int repeat = event.getRepeatCount();
+        long downTime = event.getDownTime();
+        long nowWall = System.currentTimeMillis();
+
+        // Deduplicate identical KeyEvent forwarded by both Activity + MediaButtonReceiver / MediaSession
+        if (keyCode == lastKeyCode && keyAction == lastKeyAction && repeat == lastKeyRepeat
+                && downTime == lastKeyDownTime && (nowWall - lastKeyWallMs) < 80L) {
+            return;
+        }
+        lastKeyCode = keyCode;
+        lastKeyAction = keyAction;
+        lastKeyRepeat = repeat;
+        lastKeyDownTime = downTime;
+        lastKeyWallMs = nowWall;
+
+        switch (keyCode) {
+            case android.view.KeyEvent.KEYCODE_MEDIA_NEXT:
+            case android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS: {
+                int dir = keyCode == android.view.KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : -1;
+                if (keyAction == android.view.KeyEvent.ACTION_DOWN) {
+                    if (repeat == 0) {
+                        stopContinuousSeek();
+                        heldKeyCode = keyCode;
+                        heldDownTime = downTime;
+                        longPressTriggered = false;
+                        mainHandler.postDelayed(longPressStarter, LONG_PRESS_THRESHOLD_MS);
+                    } else if (!longPressTriggered) {
+                        heldKeyCode = keyCode;
+                        startContinuousSeek(dir);
+                    }
+                } else if (keyAction == android.view.KeyEvent.ACTION_UP) {
+                    boolean wasLong = longPressTriggered;
+                    stopContinuousSeek();
+                    heldKeyCode = -1;
+                    heldDownTime = -1L;
+                    longPressTriggered = false;
+                    if (!wasLong) {
+                        if (dir > 0) nextInternal();
+                        else prevInternal();
+                    }
+                }
+                break;
+            }
+            case android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case android.view.KeyEvent.KEYCODE_MEDIA_REWIND: {
+                int dir = keyCode == android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD ? 1 : -1;
+                if (keyAction == android.view.KeyEvent.ACTION_DOWN) {
+                    if (repeat == 0) {
+                        heldKeyCode = keyCode;
+                        startContinuousSeek(dir);
+                    }
+                } else if (keyAction == android.view.KeyEvent.ACTION_UP) {
+                    stopContinuousSeek();
+                    heldKeyCode = -1;
+                    longPressTriggered = false;
+                }
+                break;
+            }
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+                if (keyAction == android.view.KeyEvent.ACTION_DOWN && repeat == 0) toggleInternal();
+                break;
+            case android.view.KeyEvent.KEYCODE_HEADSETHOOK:
+                if (keyAction == android.view.KeyEvent.ACTION_UP) toggleInternal();
+                break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_PLAY:
+                if (keyAction == android.view.KeyEvent.ACTION_DOWN && repeat == 0) resumeInternal();
+                break;
+            case android.view.KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case android.view.KeyEvent.KEYCODE_MEDIA_STOP:
+                if (keyAction == android.view.KeyEvent.ACTION_DOWN && repeat == 0) {
+                    resumeOnFocusGain = false;
+                    pauseInternal();
+                }
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void broadcastSeekFeedback(int deltaMs, int positionMs, int durationMs) {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("deltaMs", deltaMs);
+            o.put("position", positionMs);
+            o.put("duration", durationMs);
+            Intent i = new Intent(ACTION_SEEK_FEEDBACK);
+            i.setPackage(getPackageName());
+            i.putExtra("feedback", o.toString());
+            sendBroadcast(i);
+        } catch (Exception ignored) {}
     }
 
     private void stopPlaybackInternal() {
@@ -975,6 +1196,37 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
         mediaSession.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
         mediaSession.setCallback(new MediaSession.Callback() {
             @Override
+            public boolean onMediaButtonEvent(Intent mediaButtonIntent) {
+                try {
+                    if (mediaButtonIntent != null) {
+                        android.view.KeyEvent ev = mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT);
+                        if (ev != null) {
+                            int kc = ev.getKeyCode();
+                            if (kc == android.view.KeyEvent.KEYCODE_MEDIA_NEXT
+                                    || kc == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                                    || kc == android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD
+                                    || kc == android.view.KeyEvent.KEYCODE_MEDIA_REWIND
+                                    || kc == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+                                    || kc == android.view.KeyEvent.KEYCODE_HEADSETHOOK
+                                    || kc == android.view.KeyEvent.KEYCODE_MEDIA_PLAY
+                                    || kc == android.view.KeyEvent.KEYCODE_MEDIA_PAUSE
+                                    || kc == android.view.KeyEvent.KEYCODE_MEDIA_STOP) {
+                                final android.view.KeyEvent keyEvent = ev;
+                                mainHandler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        processMediaKeyEvent(keyEvent);
+                                    }
+                                });
+                                return true;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                return super.onMediaButtonEvent(mediaButtonIntent);
+            }
+
+            @Override
             public void onPlay() {
                 mainHandler.post(new Runnable() { @Override public void run() { resumeInternal(); } });
             }
@@ -998,6 +1250,16 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
             @Override
             public void onSkipToPrevious() {
                 mainHandler.post(new Runnable() { @Override public void run() { prevInternal(); } });
+            }
+
+            @Override
+            public void onFastForward() {
+                mainHandler.post(new Runnable() { @Override public void run() { seekDeltaInternal(SEEK_STEP_MS); } });
+            }
+
+            @Override
+            public void onRewind() {
+                mainHandler.post(new Runnable() { @Override public void run() { seekDeltaInternal(-SEEK_STEP_MS); } });
             }
 
             @Override
@@ -1030,6 +1292,7 @@ public class MusicPlaybackService extends Service implements AudioManager.OnAudi
         try {
             long actions = PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_PLAY_PAUSE
                     | PlaybackState.ACTION_STOP | PlaybackState.ACTION_SEEK_TO
+                    | PlaybackState.ACTION_FAST_FORWARD | PlaybackState.ACTION_REWIND
                     | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS;
             int state;
             if (vLoading) state = PlaybackState.STATE_BUFFERING;

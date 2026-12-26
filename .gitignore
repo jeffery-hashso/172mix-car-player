@@ -1,5 +1,12 @@
 cache/
 dist/*.apk
+dist/*.dmg
+dist/*.ipa
+dist/*.app/
+macos-app/build/
+ios-app/build/
+ios-app/Resources/
+ios-app/*.xcodeproj/
 scripts/gradle-build.log
 scripts/lib/
 android-app/.gradle/

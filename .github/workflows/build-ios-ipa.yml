@@ -1,0 +1,54 @@
+name: Build iOS IPA
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Determine version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=2.6.0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build unsigned iOS IPA
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          chmod +x ios-app/build_ios_ipa.sh
+          ./ios-app/build_ios_ipa.sh
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 172Mix-CarPlayer-iOS-v${{ steps.ver.outputs.version }}
+          path: dist/172Mix-CarPlayer-iOS-v*.ipa
+
+      - name: Attach iOS IPA to GitHub Release (on tag push)
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          IPA_FILE="dist/172Mix-CarPlayer-iOS-v${{ steps.ver.outputs.version }}.ipa"
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" "$IPA_FILE" --clobber
+          else
+            gh release create "${GITHUB_REF_NAME}" "$IPA_FILE" --title "172Mix CarPlayer ${GITHUB_REF_NAME}" --notes "Automated iOS IPA build for ${GITHUB_REF_NAME}"
+          fi

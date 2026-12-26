@@ -612,36 +612,39 @@ public class MainActivity extends Activity {
         moveTaskToBack(true);
     }
 
+    private static boolean isHandledMediaKey(int keyCode) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_HEADSETHOOK:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD:
+            case KeyEvent.KEYCODE_MEDIA_REWIND:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_STOP:
+                return true;
+            default:
+                return false;
+        }
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (event != null && event.getRepeatCount() == 0) {
-            String action = null;
-            switch (keyCode) {
-                case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
-                case KeyEvent.KEYCODE_HEADSETHOOK:
-                    action = MusicPlaybackService.ACTION_TOGGLE;
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_NEXT:
-                    action = MusicPlaybackService.ACTION_NEXT;
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                    action = MusicPlaybackService.ACTION_PREV;
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_PLAY:
-                    action = MusicPlaybackService.ACTION_RESUME;
-                    break;
-                case KeyEvent.KEYCODE_MEDIA_PAUSE:
-                    action = MusicPlaybackService.ACTION_PAUSE;
-                    break;
-                default:
-                    break;
-            }
-            if (action != null) {
-                MusicPlaybackService.control(action);
-                return true;
-            }
+        if (event != null && isHandledMediaKey(keyCode)) {
+            MusicPlaybackService.handleHardwareKey(getApplicationContext(), event);
+            return true;
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (event != null && isHandledMediaKey(keyCode)) {
+            MusicPlaybackService.handleHardwareKey(getApplicationContext(), event);
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
     }
 
     @Override
@@ -873,17 +876,23 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ------------------------------------------------------------------ Native -> Web playback state
+    // ------------------------------------------------------------------ Native -> Web playback state & seek HUD
     private void registerStateReceiver() {
         stateReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
                 if (intent == null) return;
-                if (!MusicPlaybackService.ACTION_STATE_CHANGED.equals(intent.getAction())) return;
-                dispatchStateToWeb(intent.getStringExtra("state"));
+                String act = intent.getAction();
+                if (MusicPlaybackService.ACTION_STATE_CHANGED.equals(act)) {
+                    dispatchStateToWeb(intent.getStringExtra("state"));
+                } else if (MusicPlaybackService.ACTION_SEEK_FEEDBACK.equals(act)) {
+                    dispatchSeekFeedbackToWeb(intent.getStringExtra("feedback"));
+                }
             }
         };
-        IntentFilter f = new IntentFilter(MusicPlaybackService.ACTION_STATE_CHANGED);
+        IntentFilter f = new IntentFilter();
+        f.addAction(MusicPlaybackService.ACTION_STATE_CHANGED);
+        f.addAction(MusicPlaybackService.ACTION_SEEK_FEEDBACK);
         try {
             if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, f, Context.RECEIVER_NOT_EXPORTED);
             else registerReceiver(stateReceiver, f);
@@ -891,6 +900,21 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             Log.w(TAG, "register state receiver failed: " + e.getMessage());
         }
+    }
+
+    private void dispatchSeekFeedbackToWeb(String feedbackJson) {
+        if (feedbackJson == null || !uiVisible || webView == null) return;
+        final String js = "window.onAndroidSeekFeedback && window.onAndroidSeekFeedback(" + JSONObject.quote(feedbackJson) + ");";
+        Runnable r = new Runnable() {
+            @Override
+            public void run() {
+                if (webView != null && uiVisible) {
+                    try { webView.evaluateJavascript(js, null); } catch (Exception ignored) {}
+                }
+            }
+        };
+        if (Looper.myLooper() == Looper.getMainLooper()) r.run();
+        else uiHandler.post(r);
     }
 
     private void dispatchStateToWeb(String stateJson) {
@@ -1029,6 +1053,25 @@ public class MainActivity extends Activity {
                 public void run() {
                     if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            });
+        }
+
+        /** Idle auto-dim hardware backlight brightness: -1.0f restores system default, 0.05..1.0 dims window. */
+        @JavascriptInterface
+        public void setScreenBrightness(final float brightness) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        WindowManager.LayoutParams lp = getWindow().getAttributes();
+                        if (brightness < 0f) {
+                            lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                        } else {
+                            lp.screenBrightness = Math.max(0.05f, Math.min(1.0f, brightness));
+                        }
+                        getWindow().setAttributes(lp);
+                    } catch (Throwable ignored) {}
                 }
             });
         }
